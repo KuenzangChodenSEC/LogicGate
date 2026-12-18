@@ -6,25 +6,25 @@ files:
 rule:
   kind: jsx_opening_element
   all:
-    # 必须是 <Button> 组件
+    # Must be a <Button> component
     - has:
         kind: identifier
         regex: '^Button$'
-    # 没有 onClick
+    # No onClick
     - not:
         has:
           kind: jsx_attribute
           has:
             kind: property_identifier
             regex: '^onClick$'
-    # 没有 asChild
+    # No asChild
     - not:
         has:
           kind: jsx_attribute
           has:
             kind: property_identifier
             regex: '^asChild$'
-    # 没有 type="submit" 或 type="reset"
+    # No type="submit" or type="reset"
     - not:
         has:
           kind: jsx_attribute
@@ -41,7 +41,7 @@ rule:
                     has:
                       kind: string
                       regex: '^"(submit|reset)"$'
-    # 不在 *Trigger 组件内部（如 DialogTrigger、SheetTrigger）
+    # Not inside a *Trigger component (e.g. DialogTrigger or SheetTrigger)
     - not:
         inside:
           stopBy: end
@@ -51,7 +51,7 @@ rule:
             has:
               kind: identifier
               regex: 'Trigger$'
-    # 不在 <Link> 或 <a> 内部（由父级提供导航交互）
+    # Not inside <Link> or <a> (the parent provides navigation)
     - not:
         inside:
           stopBy: end
@@ -62,5 +62,5 @@ rule:
               kind: identifier
               regex: '^(Link|a)$'
 
-message: '<Button> 必须是可点击的,请确保其点击后的逻辑已编写\n请添加 onClick、type="submit"、type="reset"、asChild 属性，或将其包裹在 *Trigger 组件中，或 <Link> 或 <a> 中'
+message: '<Button> must be clickable. Ensure its click behavior is implemented.\nAdd an onClick, type="submit", type="reset", or asChild attribute, wrap it in a *Trigger component, or place it inside <Link> or <a>.'
 severity: error

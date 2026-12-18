@@ -6,6 +6,69 @@ import { toast } from 'sonner';
 import { Edit2, Check, X, LogOut } from 'lucide-react';
 
 const AVATARS = ['🤖', '🦊', '🐱', '🐸', '🐼', '🐉', '👾', '🎮'];
+const MAX_PROFILE_IMAGE_SIZE = 2 * 1024 * 1024;
+const MAX_STORED_IMAGE_SIZE = 400 * 1024;
+
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error('Image conversion failed.'));
+    }, type, quality);
+  });
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Image could not be read.'));
+    };
+    reader.onerror = () => reject(new Error('Image could not be read.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function prepareProfileImage(file: File): Promise<string> {
+  const image = new Image();
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    image.src = imageUrl;
+    await image.decode();
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Image processing is unavailable in this browser.');
+
+  let scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+  let quality = 0.82;
+  let blob: Blob | undefined;
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    blob = await canvasToBlob(canvas, 'image/webp', quality);
+    if (blob.type !== 'image/webp') {
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      blob = await canvasToBlob(canvas, 'image/jpeg', quality);
+    }
+
+    if (blob.size <= MAX_STORED_IMAGE_SIZE) return blobToDataUrl(blob);
+    scale *= 0.85;
+    quality *= 0.85;
+  }
+
+  throw new Error('Could not reduce this image enough to save it. Please try a different image.');
+}
 
 export default function ProfilePage() {
   const { user, logout, refreshUser } = useApp();
@@ -30,7 +93,7 @@ export default function ProfilePage() {
     setEditingName(false);
   }
 
-  function changeProfileImage(event: React.ChangeEvent<HTMLInputElement>) {
+  async function changeProfileImage(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     event.target.value = '';
@@ -38,27 +101,28 @@ export default function ProfilePage() {
       toast.error('Please choose an image file.');
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Please choose an image smaller than 2 MB.');
+    if (file.size > MAX_PROFILE_IMAGE_SIZE) {
+      toast.error('Please choose an image that is 2 MB or smaller.');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') {
-        toast.error('Could not read that image. Please try another one.');
-        return;
-      }
-      try {
-        updateUser({ ...user!, avatarImage: reader.result });
-        refreshUser();
-        toast.success('Profile picture updated!');
-      } catch {
-        toast.error('Could not save the image in this browser. Choose a smaller image or free up browser storage.');
-      }
-    };
-    reader.onerror = () => toast.error('Could not read that image. Please try again.');
-    reader.readAsDataURL(file);
+    let avatarImage: string;
+    try {
+      avatarImage = await prepareProfileImage(file);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not process this image. Please try another one.');
+      return;
+    }
+
+    try {
+      updateUser({ ...user!, avatarImage });
+    } catch {
+      toast.error('Could not save the image in this browser. Free up browser storage and try again.');
+      return;
+    }
+
+    refreshUser();
+    toast.success('Profile picture updated!');
   }
 
   function selectAvatar(idx: number) {
@@ -125,7 +189,7 @@ export default function ProfilePage() {
       {/* Upload profile image from the device's file picker / gallery / album */}
       <div className="pixel-card p-5 mb-4">
         <h3 className="font-semibold text-foreground text-sm mb-2">Change Profile Picture</h3>
-        <p className="text-muted-foreground text-xs mb-3">Choose an image from your computer, phone gallery, or photo album (maximum 2 MB).</p>
+        <p className="text-muted-foreground text-xs mb-3">Choose an image from your computer, phone gallery, or photo album (2 MB or smaller).</p>
         <label className="pixel-btn-primary inline-flex px-4 py-2 rounded-lg text-sm mb-4 cursor-pointer">
           <input type="file" accept="image/*" onChange={changeProfileImage} className="sr-only" />
           Choose Image

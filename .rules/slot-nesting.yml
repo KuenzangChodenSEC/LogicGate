@@ -4,45 +4,45 @@ language: tsx
 files:
   - src/**/*.tsx
 message: |
-  ❌ 检测到危险的 Slot 嵌套：Radix UI Trigger (asChild) 内包裹 FormControl
+  ❌ Dangerous Slot nesting detected: FormControl is wrapped inside a Radix UI Trigger (asChild)
 
-  问题代码：
+  Problematic code:
   <PopoverTrigger asChild>
-    <FormControl>      ← 会导致点击事件失效
+    <FormControl>      ← This causes click events to fail
       <Button>...</Button>
     </FormControl>
   </PopoverTrigger>
 
-  正确写法：
+  Correct usage:
   <PopoverTrigger asChild>
-    <Button>...</Button>   ← 直接使用 Button
+    <Button>...</Button>   ← Use Button directly
   </PopoverTrigger>
 
-  原因：FormControl 和 Trigger 都使用 Radix UI 的 Slot 机制，双层嵌套会导致：
-  - ref 传递链断裂
-  - 点击事件丢失
-  - 内部组件无法交互
+  Why: FormControl and Trigger both use the Radix UI Slot mechanism. Nesting them causes:
+  - The ref forwarding chain to break
+  - Click events to be lost
+  - Child components to become non-interactive
 
-  FormControl 只应该用于原生表单控件（Input, Textarea, Select），不要用于触发器按钮。
+  Use FormControl only with native form controls (Input, Textarea, Select), not with trigger buttons.
 severity: error
 rule:
   kind: jsx_element
   all:
-    # 开始标签需要满足的条件
+    # Conditions the opening tag must satisfy
     - has:
         kind: jsx_opening_element
         all:
-          # 匹配所有 Radix UI 的 Trigger 组件
+          # Match all Radix UI Trigger components
           - has:
               field: name
               regex: "^(Popover|Dialog|DropdownMenu|AlertDialog|HoverCard|Menubar|NavigationMenu|ContextMenu|Tooltip)Trigger$"
-          # 必须有 asChild 属性
+          # Must have the asChild attribute
           - has:
               kind: jsx_attribute
               has:
                 kind: property_identifier
                 regex: "^asChild$"
-    # 直接子元素包含 FormControl
+    # A direct child contains FormControl
     - has:
         kind: jsx_element
         has:

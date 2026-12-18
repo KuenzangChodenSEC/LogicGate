@@ -59,7 +59,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           <img src={`${import.meta.env.BASE_URL}images/logo/logicgate-bhutan-logo.png`} alt="LogicGate logo" className="w-12 h-12 object-contain shrink-0" />
           <div>
             <p className="font-bold text-foreground text-sm leading-tight">LogicGate</p>
-            <p className="text-muted-foreground text-xs">Class 9 DTI</p>
+            <p className="text-muted-foreground text-xs">NexaFour</p>
           </div>
         </div>
         {onClose && (
@@ -127,7 +127,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
       {/* Footer */}
       <div className="px-4 py-3 border-t border-border">
-        <p className="text-muted-foreground text-xs text-center">Class 9 DTI · Bhutan</p>
+        <p className="text-muted-foreground text-xs text-center">Samtse College of Education</p>
       </div>
     </aside>
   );
